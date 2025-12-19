@@ -1,0 +1,50 @@
+# Main context (this is the global configuration)
+worker_processes 1; # worker processes depend on how much cpu you have in your cluod server 
+
+events {
+  worker_connections 1024;
+}
+
+
+http {
+	include mime.types; # statict (.png , .jpg, .pdf ...) files to browser reconize them 
+	
+
+	upstream nodejs_cluster {
+     least_conn; # Request is sent to the server with the least number-connection active 
+	   server 127.0.0.1:3001;
+	   server 127.0.0.1:3002;
+	   server 127.0.0.1:3003;
+	}
+	
+
+	server {
+	    listen 443 ssl;
+	    server_name localhost;
+
+      # location https ssl protocol 
+	
+      ssl_certificate /Users/jhonatanalmanza/Desktop/nginx_certificate/nginx-selfsigned.crf;
+      ssl_certificate_key /Users/jhonatanalmanza/Desktop/nginx_certificate/nginx-selfsigned.key;
+
+      # Proxying Client's request 
+      location / {
+	      proxy_pass http://nodejs_cluster;
+	      proxy_set_header Host $host; #Nginx handle header information ...
+	      proxy_set_header X-Real-IP $remote_addr; # Nginx handle headers ...
+	    }
+  }
+
+ # Optional server block for HTTP to HTTPS redirection
+    server {
+        listen 8080;  # Listen on port 80 for HTTP
+        server_name localhost;
+
+        # Redirect all HTTP traffic to HTTPS
+        location / {
+            return 301 https://$host:443$request_uri;
+        }
+    }
+
+	
+}
